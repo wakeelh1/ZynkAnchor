@@ -5,7 +5,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 class ApiService {
   static const String baseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://10.0.2.2:5000', // Replace with your deployed backend URL
+    defaultValue: 'https://zynkanchor.onrender.com', // Replace with your deployed backend URL
   );
   static const _storage = FlutterSecureStorage();
 
