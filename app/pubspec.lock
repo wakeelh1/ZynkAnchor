@@ -192,6 +192,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.18.1"
+  jitsi_meet_flutter_sdk:
+    dependency: "direct main"
+    description:
+      name: jitsi_meet_flutter_sdk
+      sha256: f3f52a8a191d7bcd027eafd112d97a336d41991e035146e3cf38525d41da54c7
+      url: "https://pub.dev"
+    source: hosted
+    version: "13.3.4"
   jni:
     dependency: transitive
     description:

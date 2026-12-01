@@ -16,6 +16,7 @@ dependencies:
   url_launcher: ^6.1.14
   jitsi_meet_flutter_sdk: ^13.1.0
   flutter_secure_storage: ^9.0.0
+  material_ui: ^0.0.1
 
 dev_dependencies:
   flutter_test:
