@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <title>Workshop - Classroom & Meetings</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <div id="auth-container" class="auth-container">
+    <div class="auth-card card">
+      <div class="auth-header">
+        <h1>Workshop</h1>
+        <p>Classroom & Meetings Platform</p>
+      </div>
+      
+      <div id="login-form">
+        <form onsubmit="handleLogin(event)">
+          <div class="form-group">
+            <label>Email</label>
+            <input type="email" class="form-control" id="login-email" required>
+          </div>
+          <div class="form-group">
+            <label>Password</label>
+            <input type="password" class="form-control" id="login-password" required>
+          </div>
+          <button type="submit" class="btn btn-primary" style="width: 100%;">Login</button>
+        </form>
+        <div class="auth-footer">
+          Don't have an account? <a href="#" onclick="showRegisterForm()">Register</a>
+        </div>
+      </div>
+      
+      <div id="register-form" style="display: none;">
+        <form onsubmit="handleRegister(event)">
+          <div class="form-group">
+            <label>Name</label>
+            <input type="text" class="form-control" id="register-name" required>
+          </div>
+          <div class="form-group">
+            <label>Email</label>
+            <input type="email" class="form-control" id="register-email" required>
+          </div>
+          <div class="form-group">
+            <label>Password</label>
+            <input type="password" class="form-control" id="register-password" required minlength="6">
+          </div>
+          <div class="form-group">
+            <label>Role</label>
+            <select class="form-control" id="register-role">
+              <option value="student">Student</option>
+              <option value="teacher">Teacher</option>
+            </select>
+          </div>
+          <button type="submit" class="btn btn-primary" style="width: 100%;">Register</button>
+        </form>
+        <div class="auth-footer">
+          Already have an account? <a href="#" onclick="showLoginForm()">Login</a>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <div id="app-container" style="display: none;">
+    <nav class="navbar">
+      <div class="container navbar-content">
+        <a href="#" class="navbar-brand" onclick="loadPage('classrooms')">Workshop</a>
+        <div class="navbar-nav">
+          <a href="#" class="nav-link active" data-page="classrooms" onclick="loadPage('classrooms')">Classrooms</a>
+          <a href="#" class="nav-link" data-page="notifications" onclick="loadPage('notifications')" style="position: relative;">
+            Notifications
+            <span id="notification-badge" class="notification-badge" style="display: none;">0</span>
+          </a>
+          <a href="#" class="nav-link" data-page="settings" onclick="loadPage('settings')">Settings</a>
+          <a href="#" class="nav-link" data-page="admin" id="admin-nav" onclick="loadPage('admin')" style="display: none;">Admin</a>
+        </div>
+        <div class="user-menu">
+          <div class="user-avatar" id="user-avatar" onclick="toggleDropdown()">U</div>
+          <div class="dropdown-menu" id="user-dropdown">
+            <div class="dropdown-item" style="border-bottom: 1px solid var(--border);">
+              <strong id="user-name">User</strong>
+            </div>
+            <a href="#" class="dropdown-item" onclick="loadPage('settings')">Settings</a>
+            <a href="#" class="dropdown-item" onclick="api.logout()">Logout</a>
+          </div>
+        </div>
+      </div>
+    </nav>
+    
+    <main class="main-content">
+      <div class="container" id="main-content">
+      </div>
+    </main>
+  </div>
+  
+  <div id="modal-overlay" class="modal-overlay" onclick="if(event.target === this) closeModal()">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modal-title">Modal</h2>
+        <button class="modal-close" onclick="closeModal()">&times;</button>
+      </div>
+      <div class="modal-body" id="modal-body">
+      </div>
+    </div>
+  </div>
+  
+  <div id="toast" class="toast"></div>
+  
+  <script src="/static/js/api.js"></script>
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
