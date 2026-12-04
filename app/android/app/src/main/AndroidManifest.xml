@@ -6,7 +6,7 @@
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
     <application
         tools:replace="android:label"
-        android:label="workshop_app"
+        android:label="ZynkAnchor"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
