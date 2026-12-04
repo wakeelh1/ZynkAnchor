@@ -1,0 +1,9 @@
+-keep class org.webrtc.** { *; }
+-keep class org.jitsi.meet.sdk.** { *; }
+-keep class com.facebook.react.** { *; }
+-keep class com.facebook.hermes.** { *; }
+-keep class com.facebook.jni.** { *; }
+-dontwarn kotlinx.parcelize.**
+-dontwarn org.webrtc.**
+-dontwarn com.facebook.**
+-dontwarn org.chromium.**

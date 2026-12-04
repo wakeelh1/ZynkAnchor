@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../services/jitsi_service.dart';
+import '../../widgets/meeting_code_dialog.dart';
 import '../../models/classroom.dart';
 import '../../services/api_service.dart';
 import '../../services/auth_service.dart';
@@ -48,9 +49,8 @@ class _MeetingsScreenState extends State<MeetingsScreen> {
           'is_instant': true,
         });
         _load();
-        final url = data['meeting']?['jitsi_url'];
-        if (url != null) {
-          JitsiService.join(url, displayName: myName);
+        if (mounted) {
+          await showMeetingCodeDialog(context, data, myName);
         }
       } catch (e) {
         if (mounted) {
@@ -163,10 +163,8 @@ class _MeetingsScreenState extends State<MeetingsScreen> {
         '/api/meetings/${meeting.id}/join',
         {},
       );
-      final url = data['jitsi_url'] ?? meeting.jitsiUrl;
-      if (url != null) {
-        JitsiService.join(url, displayName: myName);
-      }
+      await JitsiService.joinFromResponse(data,
+          displayName: myName, fallbackUrl: meeting.jitsiUrl);
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)

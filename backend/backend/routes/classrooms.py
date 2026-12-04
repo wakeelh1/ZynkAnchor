@@ -1,7 +1,7 @@
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required
 from backend.utils import get_jwt_identity, parse_dt
-from backend.models import db, Classroom, ClassroomMember, User, Announcement, Assignment, Submission
+from backend.models import db, Classroom, ClassroomMember, User, Announcement, Assignment, Submission, Notification
 from datetime import datetime
 
 classrooms_bp = Blueprint('classrooms', __name__)
@@ -251,6 +251,18 @@ def create_announcement(classroom_id):
     )
 
     db.session.add(announcement)
+    db.session.commit()
+
+    classroom = Classroom.query.get(classroom_id)
+    for member in ClassroomMember.query.filter_by(classroom_id=classroom_id).all():
+        if member.user_id != user_id:
+            db.session.add(Notification(
+                user_id=member.user_id,
+                title='New Announcement',
+                body=f'{title[:120]} ({classroom.title})',
+                notification_type='announcement',
+                reference_id=announcement.id
+            ))
     db.session.commit()
 
     return jsonify({'announcement': announcement.to_dict()}), 201

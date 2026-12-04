@@ -6,6 +6,13 @@ import os, tempfile
 os.environ['DATABASE_URL'] = 'sqlite:///' + os.path.join(tempfile.mkdtemp(), 't.db')
 os.environ['SEED_DEMO'] = '1'
 
+from cryptography.hazmat.primitives.asymmetric import rsa  # noqa: E402
+from cryptography.hazmat.primitives import serialization  # noqa: E402
+_k = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+_PRIV = _k.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+                         serialization.NoEncryption()).decode()
+_PUB = _k.public_key()
+
 from backend.app import app  # noqa: E402
 
 c = app.test_client()
@@ -118,6 +125,30 @@ check('admin deactivate', s == 200 and d['user']['is_active'] is False, d)
 s, d = call('get', '/api/admin/classrooms', token=A)
 check('admin classrooms keys', s == 200 and 'name' in d['classrooms'][0] and 'join_code' in d['classrooms'][0], d)
 check('student blocked from admin', call('get', '/api/admin/users', token=T)[0] == 403)
+
+# ---- JaaS + join by code ----
+import jwt as _jwt  # noqa: E402
+os.environ['JAAS_APP_ID'] = 'vpaas-magic-cookie-test123'
+os.environ['JAAS_KID'] = 'vpaas-magic-cookie-test123/abc'
+os.environ['JAAS_PRIVATE_KEY'] = _PRIV.replace('\n', '\\n')
+s, d = call('post', '/api/meetings', {'classroom_id': cid, 'title': 'JaaS Meeting', 'is_instant': True}, T)
+check('JaaS meeting link + code', s == 201 and d['meeting']['jitsi_url'].startswith('https://8x8.vc/vpaas-magic-cookie-test123/') and len(d['code']) == 8, d)
+jm, jcode = d['meeting'], d['code']
+tok = d['jitsi']['token']
+cl = _jwt.decode(tok, _PUB, algorithms=['RS256'], audience='jitsi')
+check('teacher token is moderator', cl['context']['user']['moderator'] == 'true' and cl['room'] == jm['jitsi_room_name'] and cl['sub'] == 'vpaas-magic-cookie-test123', cl)
+check('token kid header', _jwt.get_unverified_header(tok)['kid'] == 'vpaas-magic-cookie-test123/abc')
+check('flutter room path', d['jitsi']['room'] == 'vpaas-magic-cookie-test123/' + jm['jitsi_room_name'] and d['jitsi']['server'] == 'https://8x8.vc', d['jitsi'])
+S2 = login('student@workshop.app') if False else S
+s, d = call('post', '/api/meetings/join-by-code', {'code': jcode.lower()[:4] + ' ' + jcode.lower()[4:]}, S)
+cl = _jwt.decode(d['jitsi']['token'], _PUB, algorithms=['RS256'], audience='jitsi') if s == 200 else {}
+check('student joins by code, not moderator', s == 200 and cl['context']['user']['moderator'] == 'false' and d['meeting']['id'] == jm['id'], d)
+check('bad code 404', call('post', '/api/meetings/join-by-code', {'code': 'ZZZZZZZZ'}, S)[0] == 404)
+check('short code 400', call('post', '/api/meetings/join-by-code', {'code': 'abc'}, S)[0] == 400)
+s, d = call('post', f'/api/meetings/{jm["id"]}/join', {}, S)
+check('join returns jitsi info', s == 200 and d['jitsi']['token'] and d['jitsi_url'].startswith('https://8x8.vc/'), d)
+s, d = call('get', '/api/notifications', token=S)
+check('announcement notification', any(x['type'] == 'announcement' for x in d['notifications']), d['notifications'][:2])
 
 print('\nALL PASSED' if not fails else f'\n{len(fails)} FAILED: {fails}')
 raise SystemExit(1 if fails else 0)

@@ -3,13 +3,15 @@ from flask_jwt_extended import jwt_required
 from backend.utils import get_jwt_identity, parse_dt
 from backend.models import db, Meeting, Attendance, Classroom, ClassroomMember, User, Notification
 from datetime import datetime
+import re
 import secrets
+from backend.jaas import room_base_url, join_info
 
 meetings_bp = Blueprint('meetings', __name__)
 
 def generate_jitsi_link(meeting_id):
     room_name = f"workshop-{meeting_id}-{secrets.token_hex(4)}"
-    return f"https://meet.jit.si/{room_name}"
+    return f"{room_base_url()}/{room_name}"
 
 def check_classroom_access(classroom_id, user_id):
     user = User.query.get(user_id)
@@ -130,7 +132,30 @@ def create_meeting():
 
     db.session.commit()
 
-    return jsonify({'meeting': meeting.to_dict()}), 201
+    info = join_info(meeting, user)
+    return jsonify({'meeting': meeting.to_dict(), 'jitsi': info, 'code': meeting.to_dict()['code']}), 201
+
+@meetings_bp.route('/join-by-code', methods=['POST'])
+@jwt_required()
+def join_by_code():
+    user_id = get_jwt_identity()
+    user = User.query.get(user_id)
+    data = request.get_json() or {}
+    code = re.sub(r'[^0-9a-zA-Z]', '', str(data.get('code', ''))).lower()
+    if len(code) != 8:
+        return jsonify({'error': 'Enter the 8 character meeting code'}), 400
+
+    meeting = Meeting.query.filter(Meeting.link.ilike(f'%-{code}')).first()
+    if not meeting:
+        return jsonify({'error': 'No meeting found with this code'}), 404
+
+    existing = Attendance.query.filter_by(meeting_id=meeting.id, user_id=user_id, left_at=None).first()
+    if not existing:
+        db.session.add(Attendance(meeting_id=meeting.id, user_id=user_id))
+        db.session.commit()
+
+    info = join_info(meeting, user)
+    return jsonify({'meeting': meeting.to_dict(), 'jitsi': info, 'jitsi_url': info['url']}), 200
 
 @meetings_bp.route('/<int:meeting_id>', methods=['PUT'])
 @jwt_required()
@@ -189,12 +214,15 @@ def join_meeting(meeting_id):
     if not check_classroom_access(meeting.classroom_id, user_id):
         return jsonify({'error': 'Not authorized to join this meeting'}), 403
 
+    user = User.query.get(user_id)
+    info = join_info(meeting, user)
+
     existing = Attendance.query.filter_by(
         meeting_id=meeting_id, user_id=user_id, left_at=None
     ).first()
 
     if existing:
-        return jsonify({'meeting': meeting.to_dict(), 'jitsi_url': meeting.link, 'already_joined': True}), 200
+        return jsonify({'meeting': meeting.to_dict(), 'jitsi': info, 'jitsi_url': info['url'], 'already_joined': True}), 200
 
     attendance = Attendance(
         meeting_id=meeting_id,
@@ -203,7 +231,7 @@ def join_meeting(meeting_id):
     db.session.add(attendance)
     db.session.commit()
 
-    return jsonify({'meeting': meeting.to_dict(), 'jitsi_url': meeting.link, 'joined': True}), 200
+    return jsonify({'meeting': meeting.to_dict(), 'jitsi': info, 'jitsi_url': info['url'], 'joined': True}), 200
 
 @meetings_bp.route('/<int:meeting_id>/leave', methods=['POST'])
 @jwt_required()

@@ -3,3 +3,4 @@
 *.zip
 venv/
 __pycache__/
+*.pem

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import '../models/classroom.dart';
 import '../services/api_service.dart';
@@ -17,20 +18,30 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   void initState() {
     super.initState();
     _load();
+    _timer = Timer.periodic(const Duration(seconds: 20), (_) => _load(quiet: true));
   }
 
-  Future<void> _load() async {
-    setState(() => _isLoading = true);
+  Timer? _timer;
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _load({bool quiet = false}) async {
+    if (!quiet) setState(() => _isLoading = true);
     try {
       final data = await ApiService.get('/api/notifications');
       final list = data['notifications'] as List;
+      if (!mounted) return;
       setState(() {
         _notifications =
             list.map((j) => AppNotification.fromJson(j)).toList();
         _isLoading = false;
       });
     } catch (e) {
-      setState(() => _isLoading = false);
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 

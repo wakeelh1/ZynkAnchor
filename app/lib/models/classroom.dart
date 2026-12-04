@@ -94,6 +94,7 @@ class Meeting {
   final bool isActive;
   final String createdAt;
   final String? creatorName;
+  final String? code;
 
   Meeting({
     required this.id,
@@ -106,6 +107,7 @@ class Meeting {
     required this.isActive,
     required this.createdAt,
     this.creatorName,
+    this.code,
   });
 
   factory Meeting.fromJson(Map<String, dynamic> json) {
@@ -120,6 +122,7 @@ class Meeting {
       isActive: json['is_active'] ?? false,
       createdAt: json['created_at'] ?? '',
       creatorName: json['creator_name'],
+      code: json['code'],
     );
   }
 }

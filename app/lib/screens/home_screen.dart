@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../services/auth_service.dart';
+import '../services/api_service.dart';
 import 'classroom/classrooms_screen.dart';
 import 'meeting/meetings_overview_screen.dart';
 import 'notifications_screen.dart';
@@ -16,6 +18,29 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int _currentIndex = 0;
+  int _unread = 0;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _pollUnread();
+    _timer = Timer.periodic(const Duration(seconds: 20), (_) => _pollUnread());
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _pollUnread() async {
+    try {
+      final d = await ApiService.get('/api/notifications/unread-count');
+      final n = (d['count'] ?? 0) as int;
+      if (mounted && n != _unread) setState(() => _unread = n);
+    } catch (_) {}
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -41,9 +66,13 @@ class _HomeScreenState extends State<HomeScreen> {
         selectedIcon: Icon(Icons.videocam),
         label: 'Meetings',
       ),
-      const NavigationDestination(
-        icon: Icon(Icons.notifications_outlined),
-        selectedIcon: Icon(Icons.notifications),
+      NavigationDestination(
+        icon: Badge(
+          isLabelVisible: _unread > 0,
+          label: Text('$_unread'),
+          child: const Icon(Icons.notifications_outlined),
+        ),
+        selectedIcon: const Icon(Icons.notifications),
         label: 'Alerts',
       ),
       const NavigationDestination(
@@ -66,7 +95,10 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _currentIndex,
-        onDestinationSelected: (i) => setState(() => _currentIndex = i),
+        onDestinationSelected: (i) {
+          setState(() => _currentIndex = i);
+          _pollUnread();
+        },
         destinations: destinations,
       ),
     );

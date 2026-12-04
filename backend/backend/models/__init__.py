@@ -225,6 +225,7 @@ class Meeting(db.Model):
             'duration': self.duration_minutes,
             'jitsi_url': self.link,
             'jitsi_room_name': (self.link or '').rsplit('/', 1)[-1] or None,
+            'code': (self.link or '').rsplit('-', 1)[-1].upper() if self.link else None,
             'is_active': self.is_active,
             'creator_name': self.creator.name if self.creator else None,
             'start_at': iso(self.start_at),
