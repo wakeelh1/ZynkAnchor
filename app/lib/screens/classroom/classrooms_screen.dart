@@ -14,6 +14,7 @@ class ClassroomsScreen extends StatefulWidget {
 
 class _ClassroomsScreenState extends State<ClassroomsScreen> {
   List<Classroom> _classrooms = [];
+  Map<int, Map<String, dynamic>> _overview = {};
   bool _isLoading = true;
   String? _error;
 
@@ -31,7 +32,19 @@ class _ClassroomsScreenState extends State<ClassroomsScreen> {
     try {
       final data = await ApiService.get('/api/classrooms');
       final list = data['classrooms'] as List;
+      final user = context.read<AuthService>().user;
+      final ov = <int, Map<String, dynamic>>{};
+      if (user != null && (user.isTeacher || user.isAdmin)) {
+        try {
+          final o = await ApiService.get('/api/classrooms/overview');
+          for (final r in (o['overview'] as List)) {
+            ov[r['classroom_id'] as int] = Map<String, dynamic>.from(r);
+          }
+        } catch (_) {}
+      }
+      if (!mounted) return;
       setState(() {
+        _overview = ov;
         _classrooms = list.map((j) => Classroom.fromJson(j)).toList();
         _isLoading = false;
       });
@@ -50,7 +63,7 @@ class _ClassroomsScreenState extends State<ClassroomsScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Create Classroom'),
-        content: Column(
+        content: SizedBox(width: double.maxFinite, child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
@@ -64,7 +77,7 @@ class _ClassroomsScreenState extends State<ClassroomsScreen> {
               maxLines: 3,
             ),
           ],
-        ),
+        )),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -100,14 +113,14 @@ class _ClassroomsScreenState extends State<ClassroomsScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Join Classroom'),
-        content: TextField(
+        content: SizedBox(width: double.maxFinite, child: TextField(
           controller: codeCtrl,
           decoration: const InputDecoration(
             labelText: 'Join Code',
             hintText: 'Enter 6-character code',
           ),
           textCapitalization: TextCapitalization.characters,
-        ),
+        )),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -223,6 +236,10 @@ class _ClassroomsScreenState extends State<ClassroomsScreen> {
                                         overflow: TextOverflow.ellipsis,
                                       ),
                                     ),
+                                  if (_overview[c.id] != null) ...[
+                                    const SizedBox(height: 8),
+                                    _OverviewChips(data: _overview[c.id]!),
+                                  ],
                                   const SizedBox(height: 4),
                                   Text(
                                     'Code: ${c.joinCode}',
@@ -265,6 +282,51 @@ class _ClassroomsScreenState extends State<ClassroomsScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Small status pills shown on a teacher's classroom card.
+class _OverviewChips extends StatelessWidget {
+  final Map<String, dynamic> data;
+  const _OverviewChips({required this.data});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final pending = (data['pending_to_grade'] ?? 0) as int;
+    final students = (data['students'] ?? 0) as int;
+    final live = data['live_now'] == true;
+
+    Widget chip(IconData icon, String text, Color bg, Color fg) => Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 14, color: fg),
+              const SizedBox(width: 4),
+              Text(text, style: TextStyle(fontSize: 12, color: fg)),
+            ],
+          ),
+        );
+
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      children: [
+        chip(Icons.people_outline, '$students students',
+            scheme.surfaceContainerHighest, scheme.onSurfaceVariant),
+        if (pending > 0)
+          chip(Icons.rate_review_outlined, '$pending to grade',
+              scheme.tertiaryContainer, scheme.onTertiaryContainer),
+        if (live)
+          chip(Icons.videocam, 'Live now', scheme.primaryContainer,
+              scheme.onPrimaryContainer),
+      ],
     );
   }
 }

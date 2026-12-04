@@ -58,14 +58,13 @@ class _LoginScreenState extends State<LoginScreen> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Icon(
-                      Icons.school_rounded,
-                      size: 64,
-                      color: theme.colorScheme.primary,
+                    Image.asset(
+                      'assets/zynk.png',
+                      height: 100,
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      'Workshop',
+                      'ZynkAnchor',
                       style: theme.textTheme.headlineLarge?.copyWith(
                         fontWeight: FontWeight.bold,
                         color: theme.colorScheme.primary,

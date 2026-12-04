@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../services/jitsi_service.dart';
 import '../../widgets/meeting_code_dialog.dart';
+import '../../widgets/attendance_sheet.dart';
 import '../../models/classroom.dart';
 import '../../services/api_service.dart';
 import '../../services/auth_service.dart';
@@ -70,7 +71,7 @@ class _MeetingsScreenState extends State<MeetingsScreen> {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
           title: const Text('Schedule Meeting'),
-          content: Column(
+          content: SizedBox(width: double.maxFinite, child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               TextField(
@@ -113,7 +114,7 @@ class _MeetingsScreenState extends State<MeetingsScreen> {
                 },
               ),
             ],
-          ),
+          )),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
@@ -230,6 +231,8 @@ class _MeetingsScreenState extends State<MeetingsScreen> {
                     if (m.scheduledAt != null)
                       Text('Scheduled: ${m.scheduledAt!.split('T')[0]}'),
                     Text('Duration: ${m.duration} min'),
+                    if (isTeacher && m.code != null)
+                      Text('Code: ${m.code}'),
                     if (m.isActive)
                       const Text('LIVE',
                           style: TextStyle(
@@ -237,10 +240,23 @@ class _MeetingsScreenState extends State<MeetingsScreen> {
                               fontWeight: FontWeight.bold)),
                   ],
                 ),
-                trailing: m.isActive
-                    ? FilledButton(
-                        onPressed: () => _joinMeeting(m),
-                        child: const Text('Join'),
+                trailing: (isTeacher || m.isActive)
+                    ? Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (isTeacher)
+                            IconButton(
+                              tooltip: 'Attendance',
+                              icon: const Icon(Icons.groups_outlined),
+                              onPressed: () =>
+                                  showAttendanceSheet(context, m.id, m.title),
+                            ),
+                          if (m.isActive)
+                            FilledButton(
+                              onPressed: () => _joinMeeting(m),
+                              child: const Text('Join'),
+                            ),
+                        ],
                       )
                     : null,
               ),

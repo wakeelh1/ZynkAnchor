@@ -110,7 +110,7 @@ class _MeetingsOverviewScreenState extends State<MeetingsOverviewScreen> {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setD) => AlertDialog(
           title: const Text('Start a meeting'),
-          content: Column(
+          content: SizedBox(width: double.maxFinite, child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               DropdownButtonFormField<int>(
@@ -129,7 +129,7 @@ class _MeetingsOverviewScreenState extends State<MeetingsOverviewScreen> {
                 decoration: const InputDecoration(labelText: 'Title'),
               ),
             ],
-          ),
+          )),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
             FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Start')),

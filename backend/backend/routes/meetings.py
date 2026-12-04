@@ -157,6 +157,43 @@ def join_by_code():
     info = join_info(meeting, user)
     return jsonify({'meeting': meeting.to_dict(), 'jitsi': info, 'jitsi_url': info['url']}), 200
 
+@meetings_bp.route('/<int:meeting_id>/attendance', methods=['GET'])
+@jwt_required()
+def get_attendance(meeting_id):
+    user_id = get_jwt_identity()
+    user = User.query.get(user_id)
+    meeting = Meeting.query.get_or_404(meeting_id)
+    classroom = Classroom.query.get(meeting.classroom_id)
+
+    allowed = user.role == 'admin' or meeting.created_by == user_id or (
+        classroom is not None and classroom.owner_id == user_id)
+    if not allowed:
+        return jsonify({'error': 'Only the teacher can view attendance'}), 403
+
+    people = {}
+    rows = Attendance.query.filter_by(meeting_id=meeting_id).order_by(Attendance.joined_at).all()
+    for a in rows:
+        p = people.get(a.user_id)
+        if p is None:
+            people[a.user_id] = {
+                'user_id': a.user_id,
+                'name': a.user.name if a.user else 'Unknown',
+                'role': a.user.role if a.user else None,
+                'joined_at': a.joined_at.isoformat() + 'Z' if a.joined_at else None,
+                'left_at': a.left_at.isoformat() + 'Z' if a.left_at else None,
+                'times_joined': 1,
+            }
+        else:
+            p['times_joined'] += 1
+            p['left_at'] = a.left_at.isoformat() + 'Z' if a.left_at else None
+
+    attendees = list(people.values())
+    return jsonify({
+        'meeting': meeting.to_dict(),
+        'attendees': attendees,
+        'unique_count': len(attendees),
+    }), 200
+
 @meetings_bp.route('/<int:meeting_id>', methods=['PUT'])
 @jwt_required()
 def update_meeting(meeting_id):

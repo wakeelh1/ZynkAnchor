@@ -49,7 +49,7 @@ class _AssignmentsScreenState extends State<AssignmentsScreen> {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
           title: const Text('Create Assignment'),
-          content: SingleChildScrollView(
+          content: SizedBox(width: double.maxFinite, child: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -92,7 +92,7 @@ class _AssignmentsScreenState extends State<AssignmentsScreen> {
                 ),
               ],
             ),
-          ),
+          )),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),

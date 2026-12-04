@@ -72,6 +72,49 @@ def create_classroom():
 
     return jsonify({'classroom': classroom.to_dict()}), 201
 
+@classrooms_bp.route('/overview', methods=['GET'])
+@jwt_required()
+def classes_overview():
+    """Teacher summary per classroom: students, work waiting to be graded, meetings."""
+    from backend.models import Meeting
+    user_id = get_jwt_identity()
+    user = User.query.get(user_id)
+    if user.role not in ['teacher', 'admin']:
+        return jsonify({'error': 'Teachers only'}), 403
+
+    if user.role == 'admin':
+        classrooms = Classroom.query.filter_by(is_archived=False).all()
+    else:
+        classrooms = Classroom.query.filter_by(owner_id=user_id, is_archived=False).all()
+
+    now = datetime.utcnow()
+    result = []
+    for c in classrooms:
+        students = ClassroomMember.query.filter_by(classroom_id=c.id, role='student').count()
+        assignment_ids = [a.id for a in Assignment.query.filter_by(classroom_id=c.id).all()]
+        pending = 0
+        if assignment_ids:
+            pending = Submission.query.filter(
+                Submission.assignment_id.in_(assignment_ids),
+                Submission.status.in_(['submitted', 'late'])
+            ).count()
+        meetings = Meeting.query.filter_by(classroom_id=c.id).all()
+        live = [m for m in meetings if m.is_active]
+        upcoming = sorted([m for m in meetings if m.start_at and m.start_at > now],
+                          key=lambda m: m.start_at)
+        nxt = upcoming[0] if upcoming else None
+        result.append({
+            'classroom_id': c.id,
+            'students': students,
+            'assignments': len(assignment_ids),
+            'pending_to_grade': pending,
+            'meetings_total': len(meetings),
+            'live_now': len(live) > 0,
+            'next_meeting_title': nxt.title if nxt else None,
+            'next_meeting_at': nxt.start_at.isoformat() + 'Z' if nxt else None,
+        })
+    return jsonify({'overview': result}), 200
+
 @classrooms_bp.route('/<int:classroom_id>', methods=['GET'])
 @jwt_required()
 def get_classroom(classroom_id):

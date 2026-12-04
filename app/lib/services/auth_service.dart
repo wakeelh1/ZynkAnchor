@@ -6,23 +6,31 @@ class AuthService extends ChangeNotifier {
   User? _user;
   bool _isLoading = false;
   bool _isDarkMode = false;
+  bool _ready = false;
 
   User? get user => _user;
   bool get isLoggedIn => _user != null;
   bool get isLoading => _isLoading;
+  /// False until the saved login check has finished (used by the splash screen).
+  bool get isReady => _ready;
   bool get isDarkMode => _isDarkMode;
 
   AuthService({bool autoLogin = true}) {
     if (autoLogin) {
       _tryAutoLogin();
+    } else {
+      _ready = true;
     }
   }
 
   Future<void> _tryAutoLogin() async {
+    // Keep the splash visible for at least 1.5 seconds so it does not flash.
+    final minShow = Future.delayed(const Duration(milliseconds: 1500));
     try {
       final token = await ApiService.getToken();
       if (token != null) {
-        final data = await ApiService.get('/api/auth/profile');
+        final data = await ApiService.get('/api/auth/profile')
+            .timeout(const Duration(seconds: 60));
         final userJson = data['user'] is Map<String, dynamic>
             ? data['user'] as Map<String, dynamic>
             : data;
@@ -30,9 +38,17 @@ class AuthService extends ChangeNotifier {
         _isDarkMode = _user?.theme == 'dark';
         notifyListeners();
       }
+    } on ApiException catch (e) {
+      // Only forget the saved login when the server rejects it.
+      if (e.statusCode == 401 || e.statusCode == 422) {
+        await ApiService.clearToken();
+      }
     } catch (_) {
-      await ApiService.clearToken();
+      // Network problem or timeout: keep the token, show the login screen.
     }
+    await minShow;
+    _ready = true;
+    notifyListeners();
   }
 
   Future<void> login(String email, String password) async {

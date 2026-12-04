@@ -80,7 +80,7 @@ class _AssignmentDetailScreenState extends State<AssignmentDetailScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Grade Submission'),
-        content: Column(
+        content: SizedBox(width: double.maxFinite, child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
@@ -96,7 +96,7 @@ class _AssignmentDetailScreenState extends State<AssignmentDetailScreen> {
               maxLines: 3,
             ),
           ],
-        ),
+        )),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),

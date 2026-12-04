@@ -13,7 +13,7 @@ Future<void> showMeetingCodeDialog(
     barrierDismissible: false,
     builder: (ctx) => AlertDialog(
       title: const Text('Meeting started'),
-      content: Column(
+      content: SizedBox(width: double.maxFinite, child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           const Text('Share this code with your students:'),
@@ -26,7 +26,7 @@ Future<void> showMeetingCodeDialog(
                 ?.copyWith(letterSpacing: 6, fontWeight: FontWeight.bold),
           ),
         ],
-      ),
+      )),
       actions: [
         TextButton.icon(
           icon: const Icon(Icons.copy),

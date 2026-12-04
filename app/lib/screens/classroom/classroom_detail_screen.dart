@@ -69,11 +69,11 @@ class _ClassroomDetailScreenState extends State<ClassroomDetailScreen>
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Post Announcement'),
-        content: TextField(
+        content: SizedBox(width: double.maxFinite, child: TextField(
           controller: ctrl,
           decoration: const InputDecoration(labelText: 'Announcement'),
           maxLines: 4,
-        ),
+        )),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),

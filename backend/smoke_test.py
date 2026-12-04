@@ -150,5 +150,14 @@ check('join returns jitsi info', s == 200 and d['jitsi']['token'] and d['jitsi_u
 s, d = call('get', '/api/notifications', token=S)
 check('announcement notification', any(x['type'] == 'announcement' for x in d['notifications']), d['notifications'][:2])
 
+# ---- attendance + overview ----
+s, d = call('get', f'/api/meetings/{jm["id"]}/attendance', token=T)
+check('attendance for teacher', s == 200 and d['unique_count'] >= 1 and d['attendees'][0]['name'], d)
+check('attendance blocked for student', call('get', f'/api/meetings/{jm["id"]}/attendance', token=S)[0] == 403)
+s, d = call('get', '/api/classrooms/overview', token=T)
+row = [x for x in d.get('overview', []) if x['classroom_id'] == cid]
+check('class overview', s == 200 and row and row[0]['students'] == 1 and row[0]['pending_to_grade'] == 0 and row[0]['live_now'] is True, d)
+check('overview blocked for student', call('get', '/api/classrooms/overview', token=S)[0] == 403)
+
 print('\nALL PASSED' if not fails else f'\n{len(fails)} FAILED: {fails}')
 raise SystemExit(1 if fails else 0)
